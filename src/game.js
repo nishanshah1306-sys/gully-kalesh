@@ -45,6 +45,7 @@ export class GullyKaleshGame {
       drift: false,
       spaceHeld: false,
       throwCharge: 0,
+      autoAccel: true,
     };
 
     this.riders = [];
@@ -79,31 +80,31 @@ export class GullyKaleshGame {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.15;
 
     this.scene = new THREE.Scene();
-    // Golden-hour Bengaluru/Delhi sky
-    this.scene.background = new THREE.Color(0xf6c993);
-    this.scene.fog = new THREE.FogExp2(0xf3caa0, 0.0052);
+    // Deep twilight Bengaluru dusk sky & purple-indigo haze
+    this.scene.background = new THREE.Color(0x241c4a);
+    this.scene.fog = new THREE.FogExp2(0x3a2857, 0.0058);
 
-    this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 360);
-    this.camera.position.set(0, 26, 48);
+    this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 400);
+    this.camera.position.set(0, 12, 52);
 
-    // Lighting
-    const hemi = new THREE.HemisphereLight(0xfff5e1, 0x7c5c3e, 0.92);
+    // Twilight Lighting
+    const hemi = new THREE.HemisphereLight(0x9b8ec4, 0x26293d, 0.95);
     this.scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xffedd5, 1.35);
-    sun.position.set(60, 95, 45);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.left = -100;
-    sun.shadow.camera.right = 100;
-    sun.shadow.camera.top = 100;
-    sun.shadow.camera.bottom = -100;
-    sun.shadow.camera.near = 20;
-    sun.shadow.camera.far = 230;
-    this.scene.add(sun);
+    const moon = new THREE.DirectionalLight(0xfde68a, 1.05);
+    moon.position.set(55, 85, 40);
+    moon.castShadow = true;
+    moon.shadow.mapSize.set(1024, 1024);
+    moon.shadow.camera.left = -100;
+    moon.shadow.camera.right = 100;
+    moon.shadow.camera.top = 100;
+    moon.shadow.camera.bottom = -100;
+    moon.shadow.camera.near = 20;
+    moon.shadow.camera.far = 230;
+    this.scene.add(moon);
 
     const city = buildCity(this.scene);
     this.colliders = city.colliders;
@@ -185,20 +186,21 @@ export class GullyKaleshGame {
     this.riders = [];
 
     const playerSquad = SQUADS.find((s) => s.id === this.selectedSquadId) || SQUADS[0];
-    const botSquads = SQUADS.filter((s) => s.id !== playerSquad.id).slice(0, 3);
+    const botSquads = SQUADS.filter((s) => s.id !== playerSquad.id);
 
+    // Iconic 6-rider starting pack behind the zebra crossing (z=31) facing HSR LAYOUT & Metro viaduct!
     const spawns = [
-      { x: 0, z: 36, angle: Math.PI },
-      { x: 0, z: -36, angle: 0 },
-      { x: -36, z: 0, angle: Math.PI / 2 },
-      { x: 36, z: 0, angle: -Math.PI / 2 },
+      { x: 0, z: 39, angle: Math.PI },     // YOU (back center hero view)
+      { x: -5.4, z: 33.5, angle: Math.PI }, // Left flank
+      { x: 5.4, z: 33.5, angle: Math.PI },  // Right flank
+      { x: 0, z: 27.5, angle: Math.PI },    // Front center
+      { x: -5.0, z: 23.0, angle: Math.PI }, // Front left
+      { x: 5.0, z: 23.0, angle: Math.PI },  // Front right
     ];
 
     const roster = [
       { name: 'YOU', squad: playerSquad, isPlayer: true },
-      { name: BOT_NAMES[0], squad: botSquads[0], isPlayer: false },
-      { name: BOT_NAMES[1], squad: botSquads[1], isPlayer: false },
-      { name: BOT_NAMES[2], squad: botSquads[2], isPlayer: false },
+      ...botSquads.map((sq, i) => ({ name: BOT_NAMES[i] || `Rider_${i + 1}`, squad: sq, isPlayer: false })),
     ];
 
     roster.forEach((info, i) => {
@@ -600,7 +602,9 @@ export class GullyKaleshGame {
       if (r.punchTimer > 0) r.punchTimer = Math.max(0, r.punchTimer - dt);
       if (r.punchCooldown > 0) r.punchCooldown = Math.max(0, r.punchCooldown - dt);
 
-      const ctrl = r.isPlayer ? this.input : this._getBotControls(r, dt);
+      const ctrl = r.isPlayer
+        ? { ...this.input, up: this.input.up || (this.input.autoAccel && !this.input.down) }
+        : this._getBotControls(r, dt);
       const canDrive = r.stunTimer <= 0 && r.challanTimer <= 0;
 
       const maxSpeed = (r.isPlayer ? 27 : 22.5) * (r.boostTimer > 0 ? 1.45 : 1) * (this.parcelHolder === r ? 0.96 : 1);
@@ -939,15 +943,15 @@ export class GullyKaleshGame {
 
   _updateCamera(dt) {
     if (this.state === 'menu') {
-      const a = this.elapsed * 0.22;
-      this.camera.position.set(Math.sin(a) * 62, 26 + Math.sin(a * 2) * 3, Math.cos(a) * 62);
-      this.camera.lookAt(0, 4, 0);
+      const sway = Math.sin(this.elapsed * 0.45) * 3.5;
+      this.camera.position.set(sway, 10.5, 53);
+      this.camera.lookAt(0, 3.2, 12);
       return;
     }
 
     const r = this.player;
-    const dist = this.cameraMode === 0 ? 12.5 : this.cameraMode === 1 ? 22 : 8.5;
-    const height = this.cameraMode === 0 ? 6.8 : this.cameraMode === 1 ? 14.5 : 4.2;
+    const dist = this.cameraMode === 0 ? 12.2 : this.cameraMode === 1 ? 21 : 8.2;
+    const height = this.cameraMode === 0 ? 6.6 : this.cameraMode === 1 ? 14.0 : 4.2;
     const targetX = r.x - Math.sin(r.angle) * dist;
     const targetZ = r.z - Math.cos(r.angle) * dist;
 
@@ -959,7 +963,7 @@ export class GullyKaleshGame {
       this.shake = Math.max(0, this.shake - dt * 2.2);
     }
 
-    this.camera.lookAt(r.x + Math.sin(r.angle) * 4.5, 2.0, r.z + Math.cos(r.angle) * 4.5);
+    this.camera.lookAt(r.x + Math.sin(r.angle) * 6.0, 2.2, r.z + Math.cos(r.angle) * 6.0);
   }
 
   _renderMinimap() {
@@ -967,62 +971,87 @@ export class GullyKaleshGame {
     const ctx = this.mmCtx;
     const w = c.width;
     const h = c.height;
-    const scale = w / 164;
-    const toX = (wx) => w / 2 + wx * scale;
-    const toY = (wz) => h / 2 + wz * scale;
+    const scale = w / 160;
+    const cx = w / 2;
+    const cy = h / 2;
+    const toX = (wx) => cx + (wx - this.player.x) * scale * 1.15;
+    const toY = (wz) => cy + (wz - this.player.z) * scale * 1.15;
 
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(20, 24, 33, 0.86)';
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, w / 2 - 2, 0, Math.PI * 2);
+    ctx.clip();
+
+    ctx.fillStyle = '#181c28';
     ctx.fillRect(0, 0, w, h);
 
     // Roads
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
-    ctx.lineWidth = ROAD_WIDTH * scale * 0.85;
+    ctx.strokeStyle = '#394156';
+    ctx.lineWidth = ROAD_WIDTH * scale * 1.15;
     ROAD_LINES.forEach((coord) => {
       ctx.beginPath();
-      ctx.moveTo(toX(-78), toY(coord));
-      ctx.lineTo(toX(78), toY(coord));
+      ctx.moveTo(toX(-86), toY(coord));
+      ctx.lineTo(toX(86), toY(coord));
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.moveTo(toX(coord), toY(-78));
-      ctx.lineTo(toX(coord), toY(78));
+      ctx.moveTo(toX(coord), toY(-86));
+      ctx.lineTo(toX(coord), toY(86));
       ctx.stroke();
     });
 
-    // Signal dot at center
-    ctx.fillStyle = this.signalPhase === 'red' ? '#ef4444' : this.signalPhase === 'yellow' ? '#facc15' : '#22c55e';
-    ctx.beginPath();
-    ctx.arc(toX(0), toY(0), 4, 0, Math.PI * 2);
-    ctx.fill();
+    // Target line to parcel or drop zone
+    const targetX = this.parcelHolder === this.player
+      ? (this.mode === 'race' ? this.activeDropZone.x : this.player.x)
+      : (this.parcelHolder ? this.parcelHolder.x : this.parcelPos.x);
+    const targetZ = this.parcelHolder === this.player
+      ? (this.mode === 'race' ? this.activeDropZone.z : this.player.z)
+      : (this.parcelHolder ? this.parcelHolder.z : this.parcelPos.z);
 
-    // Drop zone in Race mode
-    if (this.mode === 'race') {
-      ctx.strokeStyle = '#34d399';
-      ctx.lineWidth = 2.5;
+    if (this.parcelHolder !== this.player || this.mode === 'race') {
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.arc(toX(this.activeDropZone.x), toY(this.activeDropZone.z), 7, 0, Math.PI * 2);
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(toX(targetX), toY(targetZ));
       ctx.stroke();
+
+      ctx.fillStyle = this.parcelHolder === this.player ? '#34d399' : '#facc15';
+      ctx.beginPath();
+      ctx.arc(toX(targetX), toY(targetZ), 6, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    // Parcel when on ground
-    if (!this.parcelHolder) {
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(toX(this.parcelPos.x) - 4, toY(this.parcelPos.z) - 4, 8, 8);
-    }
-
-    // Riders
+    // Other riders
     this.riders.forEach((r) => {
+      if (r.isPlayer) return;
       ctx.fillStyle = r.squad.hex;
       ctx.beginPath();
-      ctx.arc(toX(r.x), toY(r.z), r.isPlayer ? 5.2 : 4, 0, Math.PI * 2);
+      ctx.arc(toX(r.x), toY(r.z), 4.2, 0, Math.PI * 2);
       ctx.fill();
-      if (r.isPlayer || this.parcelHolder === r) {
-        ctx.strokeStyle = this.parcelHolder === r ? '#facc15' : '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
     });
+
+    // Player directional triangle at center
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-this.player.angle + Math.PI);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(0, -7);
+    ctx.lineTo(5, 6);
+    ctx.lineTo(0, 3);
+    ctx.lineTo(-5, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  toggleAutoAccel() {
+    this.input.autoAccel = !this.input.autoAccel;
+    return this.input.autoAccel;
   }
 
   _animate() {
@@ -1057,12 +1086,22 @@ export class GullyKaleshGame {
       if (this.elapsed - this.lastHudUpdate > 0.08) {
         this.lastHudUpdate = this.elapsed;
         this._renderMinimap();
+        const tx = this.parcelHolder === this.player
+          ? this.activeDropZone.x
+          : (this.parcelHolder ? this.parcelHolder.x : this.parcelPos.x);
+        const tz = this.parcelHolder === this.player
+          ? this.activeDropZone.z
+          : (this.parcelHolder ? this.parcelHolder.z : this.parcelPos.z);
+        const distanceMeters = Math.round(Math.hypot(tx - this.player.x, tz - this.player.z) * 14);
+
         this.cb.onHud?.({
           speed: Math.round(Math.abs(this.player.speed) * 3.1),
           driftCharge: this.player.driftCharge,
           throwCharge: this.input.throwCharge,
           heldPowerup: this.player.heldPowerup,
           signalPhase: this.signalPhase,
+          autoAccel: this.input.autoAccel,
+          distanceMeters,
           parcelHolderName: this.parcelHolder ? this.parcelHolder.name : null,
           playerHasParcel: this.parcelHolder === this.player,
           mode: this.mode,

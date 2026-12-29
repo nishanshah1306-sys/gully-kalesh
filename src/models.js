@@ -12,10 +12,87 @@ function makeMat(color, opts = {}) {
   });
 }
 
+let cachedBeamTex = null;
+function getBeamTex() {
+  if (cachedBeamTex) return cachedBeamTex;
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 256, 0, 0);
+  g.addColorStop(0.0, 'rgba(255, 248, 214, 0.72)');
+  g.addColorStop(0.45, 'rgba(255, 236, 179, 0.30)');
+  g.addColorStop(1.0, 'rgba(255, 236, 179, 0.0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(46, 256);
+  ctx.lineTo(82, 256);
+  ctx.lineTo(126, 0);
+  ctx.lineTo(2, 0);
+  ctx.closePath();
+  ctx.fill();
+  cachedBeamTex = new THREE.CanvasTexture(c);
+  cachedBeamTex.colorSpace = THREE.SRGBColorSpace;
+  return cachedBeamTex;
+}
+
+let cachedTailGlowTex = null;
+function getTailGlowTex() {
+  if (cachedTailGlowTex) return cachedTailGlowTex;
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 60);
+  g.addColorStop(0.0, 'rgba(255, 55, 95, 0.65)');
+  g.addColorStop(0.5, 'rgba(255, 45, 85, 0.22)');
+  g.addColorStop(1.0, 'rgba(255, 45, 85, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  cachedTailGlowTex = new THREE.CanvasTexture(c);
+  cachedTailGlowTex.colorSpace = THREE.SRGBColorSpace;
+  return cachedTailGlowTex;
+}
+
+function addHeadlightBeam(parent, length = 11, width = 5.6, zOffset = 1.1) {
+  const beam = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, length),
+    new THREE.MeshBasicMaterial({
+      map: getBeamTex(),
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      opacity: 0.78,
+    })
+  );
+  beam.rotation.x = -Math.PI / 2;
+  beam.position.set(0, 0.11, zOffset + length / 2);
+  parent.add(beam);
+}
+
+function addTaillightGlow(parent, size = 4.2, zOffset = -2.2) {
+  const glow = new THREE.Mesh(
+    new THREE.PlaneGeometry(size, size),
+    new THREE.MeshBasicMaterial({
+      map: getTailGlowTex(),
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      opacity: 0.85,
+    })
+  );
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.set(0, 0.1, zOffset);
+  parent.add(glow);
+}
+
 export function createScooterMesh(squad) {
   const root = new THREE.Group();
   const bodyPivot = new THREE.Group();
   root.add(bodyPivot);
+
+  addHeadlightBeam(root, 12.5, 6.2, 0.9);
+  addTaillightGlow(root, 4.4, -2.0);
 
   const primary = makeMat(squad.color, { roughness: 0.4, metalness: 0.15 });
   const accent = makeMat(squad.accent, { roughness: 0.5 });
@@ -178,6 +255,7 @@ export function createScooterMesh(squad) {
 
 export function createAutoRickshawMesh() {
   const g = new THREE.Group();
+  addHeadlightBeam(g, 10, 5.2, 1.8);
   const yellow = makeMat(0xfacc15, { roughness: 0.45 });
   const green = makeMat(0x15803d, { roughness: 0.55 });
   const dark = makeMat(0x1f2937, { roughness: 0.85 });
@@ -229,6 +307,7 @@ export function createAutoRickshawMesh() {
 
 export function createCarMesh(color = 0xef4444) {
   const g = new THREE.Group();
+  addHeadlightBeam(g, 11.5, 5.8, 2.0);
   const paint = makeMat(color, { roughness: 0.35, metalness: 0.2 });
   const dark = makeMat(0x1e293b, { roughness: 0.85 });
   const glass = makeMat(0xbfdbfe, { transparent: true, opacity: 0.6, roughness: 0.1 });

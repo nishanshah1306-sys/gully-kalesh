@@ -16,14 +16,13 @@ const playBtn = document.getElementById('play-btn');
 
 const parcelLabel = document.getElementById('parcel-label');
 const dropLabel = document.getElementById('drop-label');
+const autoAccelBtn = document.getElementById('btn-auto-accel');
 const sigDot = document.getElementById('sig-dot');
 const sigText = document.getElementById('sig-text');
 const timerBox = document.getElementById('timer-box');
 const scoreboardEl = document.getElementById('scoreboard');
 const speedNum = document.getElementById('speed-num');
-const driftBar = document.getElementById('drift-bar');
-const powerupName = document.getElementById('powerup-name');
-const chargeBar = document.getElementById('charge-bar');
+const touchActionLabel = document.getElementById('touch-action-label');
 const toastEl = document.getElementById('toast');
 
 let toastTimer = null;
@@ -36,50 +35,61 @@ function showToast(msg, color = '#facc15') {
 }
 
 function updateHud(data) {
-  speedNum.textContent = String(data.speed);
-  driftBar.style.width = `${Math.round(data.driftCharge * 100)}%`;
-  chargeBar.style.width = `${Math.round(data.throwCharge * 100)}%`;
+  if (speedNum) speedNum.textContent = String(data.speed);
 
-  const isTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches || window.innerWidth <= 720;
-  if (data.heldPowerup) {
-    powerupName.textContent = isTouch ? data.heldPowerup.short : `${data.heldPowerup.short} (SPACE)`;
-    powerupName.style.color = data.heldPowerup.hex;
-  } else {
-    powerupName.textContent = isTouch ? 'PUNCH (HIT)' : 'PUNCH (SPACE)';
-    powerupName.style.color = '#f8fafc';
+  if (touchActionLabel) {
+    touchActionLabel.textContent = data.heldPowerup ? data.heldPowerup.short.split(' ')[0] : 'PUNCH';
+    touchActionLabel.style.color = data.heldPowerup ? data.heldPowerup.hex : '#ffffff';
   }
 
   if (data.playerHasParcel) {
-    parcelLabel.textContent = 'YOU HAVE IT!';
-    dropLabel.textContent = data.mode === 'race' ? `Drop: ${data.dropName}` : 'Dodge rivals!';
+    parcelLabel.textContent = data.mode === 'race'
+      ? `Deliver the parcel at ${data.dropName}!`
+      : 'Hold the parcel and dodge rivals!';
+    dropLabel.innerHTML = data.mode === 'race'
+      ? `Distance to ${data.dropName} is <strong>${data.distanceMeters} m</strong>`
+      : `Your hold time: <strong>${data.holdTime.toFixed(1)} s</strong>`;
   } else if (data.parcelHolderName) {
-    parcelLabel.textContent = `${data.parcelHolderName} HAS IT`;
-    dropLabel.textContent = isTouch ? 'Tap HIT to steal!' : 'Punch / Throw to steal!';
+    parcelLabel.textContent = `Steal the parcel from ${data.parcelHolderName}!`;
+    dropLabel.innerHTML = `Distance to parcel is <strong>${data.distanceMeters} m</strong>`;
   } else {
-    parcelLabel.textContent = 'GRAB PARCEL';
-    dropLabel.textContent = data.mode === 'race' ? `Drop: ${data.dropName}` : 'Hold longest';
+    parcelLabel.textContent = data.mode === 'race'
+      ? `Pick up the parcel before other riders and deliver at ${data.dropName}.`
+      : 'Grab the parcel before other riders and hold it!';
+    dropLabel.innerHTML = `Distance to parcel is <strong>${data.distanceMeters} m</strong>`;
   }
 
-  sigText.textContent = data.signalPhase.toUpperCase();
-  sigDot.style.background =
-    data.signalPhase === 'red' ? '#ef4444' : data.signalPhase === 'yellow' ? '#facc15' : '#22c55e';
-
-  if (data.mode === 'deathmatch') {
-    timerBox.classList.remove('hidden');
-    timerBox.textContent = `${data.matchTimer}s`;
-  } else {
-    timerBox.classList.add('hidden');
+  if (autoAccelBtn) {
+    autoAccelBtn.textContent = `Auto Acceleration is ${data.autoAccel ? 'ON' : 'OFF'}`;
+    autoAccelBtn.classList.toggle('off', !data.autoAccel);
   }
 
-  scoreboardEl.innerHTML = data.riders
-    .map(
-      (r) => `
-      <div class="sb-row ${r.isPlayer ? 'is-player' : ''}">
-        <span class="sb-name"><span class="sb-dot" style="background:${r.hex}"></span><span>${r.name}${r.hasParcel ? ' 📦' : ''}</span></span>
-        <span>${r.score}</span>
-      </div>`
-    )
-    .join('');
+  if (sigText && sigDot) {
+    sigText.textContent = data.signalPhase.toUpperCase();
+    sigDot.style.background =
+      data.signalPhase === 'red' ? '#ef4444' : data.signalPhase === 'yellow' ? '#facc15' : '#22c55e';
+  }
+
+  if (timerBox) {
+    if (data.mode === 'deathmatch') {
+      timerBox.classList.remove('hidden');
+      timerBox.textContent = `${data.matchTimer}s`;
+    } else {
+      timerBox.classList.add('hidden');
+    }
+  }
+
+  if (scoreboardEl) {
+    scoreboardEl.innerHTML = data.riders
+      .map(
+        (r) => `
+        <div class="sb-row ${r.isPlayer ? 'is-player' : ''}">
+          <span class="sb-name"><span class="sb-dot" style="background:${r.hex}"></span><span>${r.name}${r.hasParcel ? ' 📦' : ''}</span></span>
+          <span>${r.score}</span>
+        </div>`
+      )
+      .join('');
+  }
 }
 
 function showMatchEnd(sorted, mode) {
@@ -142,6 +152,14 @@ playBtn.addEventListener('click', startGame);
 document.getElementById('rematch-btn').addEventListener('click', startGame);
 document.getElementById('restart-btn').addEventListener('click', startGame);
 
+if (autoAccelBtn) {
+  autoAccelBtn.addEventListener('click', () => {
+    const on = game.toggleAutoAccel();
+    autoAccelBtn.textContent = `Auto Acceleration is ${on ? 'ON' : 'OFF'}`;
+    autoAccelBtn.classList.toggle('off', !on);
+  });
+}
+
 document.getElementById('resume-btn').addEventListener('click', () => {
   if (game.togglePause() === 'playing') pauseScreen.classList.add('hidden');
 });
@@ -200,9 +218,10 @@ window.addEventListener('keyup', (e) => {
   if (k === ' ') game.handleSpaceUp();
 });
 
-// Touch controls binding
+// Touch controls binding (matches clean BRAKE / < / PUNCH / > layout)
 function bindTouch(id, onDown, onUp) {
   const el = document.getElementById(id);
+  if (!el) return;
   const start = (e) => { e.preventDefault(); onDown(); };
   const end = (e) => { e.preventDefault(); onUp(); };
   el.addEventListener('pointerdown', start);
@@ -213,7 +232,5 @@ function bindTouch(id, onDown, onUp) {
 
 bindTouch('t-left', () => (game.input.left = true), () => (game.input.left = false));
 bindTouch('t-right', () => (game.input.right = true), () => (game.input.right = false));
-bindTouch('t-gas', () => (game.input.up = true), () => (game.input.up = false));
 bindTouch('t-brake', () => (game.input.down = true), () => (game.input.down = false));
-bindTouch('t-drift', () => (game.input.drift = true), () => (game.input.drift = false));
 bindTouch('t-punch', () => game.handleSpaceDown(), () => game.handleSpaceUp());
