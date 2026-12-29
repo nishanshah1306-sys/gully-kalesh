@@ -40,23 +40,24 @@ function updateHud(data) {
   driftBar.style.width = `${Math.round(data.driftCharge * 100)}%`;
   chargeBar.style.width = `${Math.round(data.throwCharge * 100)}%`;
 
+  const isTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches || window.innerWidth <= 720;
   if (data.heldPowerup) {
-    powerupName.textContent = `${data.heldPowerup.short} (SPACE)`;
+    powerupName.textContent = isTouch ? data.heldPowerup.short : `${data.heldPowerup.short} (SPACE)`;
     powerupName.style.color = data.heldPowerup.hex;
   } else {
-    powerupName.textContent = 'PUNCH (SPACE)';
+    powerupName.textContent = isTouch ? 'PUNCH (HIT)' : 'PUNCH (SPACE)';
     powerupName.style.color = '#f8fafc';
   }
 
   if (data.playerHasParcel) {
-    parcelLabel.textContent = 'YOU HAVE THE PARCEL!';
-    dropLabel.textContent = data.mode === 'race' ? `Deliver to ${data.dropName}` : 'Keep dodging rivals!';
+    parcelLabel.textContent = 'YOU HAVE IT!';
+    dropLabel.textContent = data.mode === 'race' ? `Drop: ${data.dropName}` : 'Dodge rivals!';
   } else if (data.parcelHolderName) {
     parcelLabel.textContent = `${data.parcelHolderName} HAS IT`;
-    dropLabel.textContent = 'Punch / Throw to steal!';
+    dropLabel.textContent = isTouch ? 'Tap HIT to steal!' : 'Punch / Throw to steal!';
   } else {
-    parcelLabel.textContent = 'GRAB THE PARCEL';
-    dropLabel.textContent = data.mode === 'race' ? `Drop: ${data.dropName}` : 'Hold longest to win';
+    parcelLabel.textContent = 'GRAB PARCEL';
+    dropLabel.textContent = data.mode === 'race' ? `Drop: ${data.dropName}` : 'Hold longest';
   }
 
   sigText.textContent = data.signalPhase.toUpperCase();
@@ -74,10 +75,7 @@ function updateHud(data) {
     .map(
       (r) => `
       <div class="sb-row ${r.isPlayer ? 'is-player' : ''}">
-        <span class="sb-name">
-          <span class="sb-dot" style="background:${r.hex}"></span>
-          ${r.hasParcel ? '📦 ' : ''}${r.name}
-        </span>
+        <span class="sb-name"><span class="sb-dot" style="background:${r.hex}"></span><span>${r.name}${r.hasParcel ? ' 📦' : ''}</span></span>
         <span>${r.score}</span>
       </div>`
     )

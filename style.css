@@ -351,21 +351,26 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  font-size: 0.76rem;
+  gap: 8px;
+  font-size: 0.74rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .sb-name {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sb-dot {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .sb-row.is-player {
@@ -539,60 +544,140 @@ body {
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: 12px;
+  bottom: max(14px, env(safe-area-inset-bottom));
   justify-content: space-between;
   align-items: flex-end;
   pointer-events: none;
   z-index: 20;
 }
 
-.touch-steer,
-.touch-action {
+.touch-steer {
   display: flex;
+  gap: 10px;
+  pointer-events: auto;
+  align-items: flex-end;
+}
+
+.touch-action {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  grid-template-rows: repeat(2, auto);
   gap: 8px;
   pointer-events: auto;
+  justify-items: end;
+  align-items: end;
 }
 
 .touch-btn {
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.25);
-  background: rgba(16, 18, 24, 0.62);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  background: rgba(16, 18, 24, 0.68);
   color: #fff;
   font-weight: 800;
   font-size: 1.05rem;
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.touch-btn:active {
+  transform: scale(0.93);
+  background: rgba(255, 255, 255, 0.22);
 }
 
 .touch-btn.sm {
-  width: 50px;
-  height: 50px;
-  font-size: 0.68rem;
+  width: 48px;
+  height: 48px;
+  font-size: 0.66rem;
 }
 
 .touch-btn.gas {
-  background: rgba(16, 185, 129, 0.72);
-  font-size: 0.85rem;
+  background: rgba(16, 185, 129, 0.82);
+  width: 60px;
+  height: 60px;
+  font-size: 0.84rem;
 }
 
 .touch-btn.punch {
-  background: rgba(255, 107, 43, 0.78);
-  font-size: 0.78rem;
+  background: rgba(255, 107, 43, 0.86);
+  width: 56px;
+  height: 56px;
+  font-size: 0.76rem;
 }
 
 @media (hover: none) and (pointer: coarse), (max-width: 720px) {
+  .hud {
+    padding: 10px;
+  }
   .touch-controls {
     display: flex;
   }
-  .hud-bottom {
-    margin-bottom: 76px;
+  .hud-top {
+    gap: 8px;
   }
-  .minimap-wrap {
-    transform: scale(0.76);
-    transform-origin: bottom left;
+  .status-card {
+    padding: 7px 10px;
+    gap: 8px;
+    max-width: 195px;
+  }
+  .status-title {
+    font-size: 0.76rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .status-sub {
+    font-size: 0.66rem;
   }
   .scoreboard {
-    min-width: 130px;
+    min-width: 134px;
+    padding: 6px 9px;
+  }
+  .sb-row {
+    font-size: 0.68rem;
+  }
+  .icon-btn {
+    padding: 5px 8px;
+    font-size: 0.65rem;
+  }
+  .hud-bottom {
+    margin-bottom: 122px;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .minimap-wrap {
+    flex-shrink: 0;
+    width: 96px;
+    height: 96px;
+    padding: 4px;
+    border-radius: 14px;
+  }
+  #minimap-canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .bottom-right {
+    gap: 6px;
+    min-width: 0;
+  }
+  .powerup-slot {
+    min-width: 106px;
+    padding: 7px 10px;
+  }
+  .powerup-slot strong {
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+  .speedo {
+    min-width: 68px;
+    padding: 7px 10px;
+  }
+  .speed-num {
+    font-size: 1.5rem;
+  }
+  .speed-unit {
+    font-size: 0.6rem;
   }
 }

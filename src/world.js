@@ -198,14 +198,68 @@ export function buildCity(scene) {
     addTree(scene, bx, bz, 1.25);
   });
 
-  // Outer perimeter low colorful buildings & trees (visual skyline + boundary bollards)
-  for (let p = -88; p <= 88; p += 22) {
-    if (Math.abs(p) > 74 || Math.abs(p) < 54) {
-      addTree(scene, p, -86, 1.0);
-      addTree(scene, p, 86, 1.0);
-      addTree(scene, -86, p, 1.0);
-      addTree(scene, 86, p, 1.0);
-    }
+  // Outer perimeter colorful city skyline & trees (so outer roads never look empty!)
+  const skyColors = [0xfde68a, 0xfed7aa, 0xfecaca, 0xbfdbfe, 0xd9f99d, 0xe2e8f0, 0xfbcfe8, 0xfef3c7];
+  const winMatOuter = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.25, metalness: 0.35 });
+  let oIdx = 0;
+  for (let p = -92; p <= 92; p += 23) {
+    const spots = [
+      [p, -95, 0],
+      [p, 95, Math.PI],
+      [-95, p, Math.PI / 2],
+      [95, p, -Math.PI / 2],
+    ];
+    spots.forEach(([x, z]) => {
+      if (oIdx % 3 === 0) {
+        addTree(scene, x * 0.9, z * 0.9, 1.15);
+      }
+      const w = 15 + (oIdx % 4) * 2.2;
+      const d = 14 + ((oIdx + 2) % 3) * 2.4;
+      const h = 11 + ((oIdx * 7) % 22);
+      const col = skyColors[oIdx % skyColors.length];
+      const b = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color: col, roughness: 0.8 })
+      );
+      b.position.set(x, h / 2, z);
+      b.receiveShadow = true;
+      scene.add(b);
+
+      // Roof cap
+      const cap = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.6, 0.75, d + 0.6),
+        new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 })
+      );
+      cap.position.set(x, h + 0.35, z);
+      scene.add(cap);
+
+      // Window band
+      const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 1.4, d + 0.16), winMatOuter);
+      band.position.set(x, Math.min(h - 3, 7.5), z);
+      scene.add(band);
+
+      oIdx++;
+    });
+  }
+
+  // Glowing golden sun disc on the horizon
+  const sunDisc = new THREE.Mesh(
+    new THREE.SphereGeometry(14, 20, 20),
+    new THREE.MeshBasicMaterial({ color: 0xfff3b0 })
+  );
+  sunDisc.position.set(130, 58, -145);
+  scene.add(sunDisc);
+
+  // Streetlamps along outer loop edges
+  const lampHeadMat = new THREE.MeshBasicMaterial({ color: 0xfff7cc });
+  for (let p = -64; p <= 64; p += 32) {
+    [[p, -74], [p, 74], [-74, p], [74, p]].forEach(([x, z]) => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 6.8, 6), poleMat);
+      pole.position.set(x, 3.4, z);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), lampHeadMat);
+      bulb.position.set(x, 6.9, z);
+      scene.add(pole, bulb);
+    });
   }
 
   // Yellow/black road perimeter bollards (visual cue for arena boundary)
