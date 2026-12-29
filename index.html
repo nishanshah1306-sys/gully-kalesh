@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Gully Kalesh — 3D Scooter Delivery Brawl</title>
+    <meta name="description" content="Race rival delivery riders, dodge auto-rickshaws, grab the shared parcel, throw Hawai Chappals & Sutli Bombs, and deliver first in Gully Kalesh!" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff6b2b'/%3E%3Ctext x='50%25' y='55%25' font-size='36' text-anchor='middle' dominant-baseline='middle'%3E%F0%9F%9B%B5%3C/text%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="./assets/index-tgEV1GWc.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BGnQW1pa.css">
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label="Gully Kalesh 3D game arena"></canvas>
+
+    <!-- START / MENU OVERLAY -->
+    <section id="menu-screen" class="overlay">
+      <div class="menu-card">
+        <div class="brand-mark">
+          <h1>GULLY <span>KALESH</span></h1>
+          <p class="subtitle">Ek parcel. Chaar riders. Full desi traffic chaos.</p>
+        </div>
+
+        <div class="picker-group">
+          <div class="picker-label">Choose Mode</div>
+          <div class="mode-toggle" role="tablist" aria-label="Game mode">
+            <button id="mode-race" class="mode-btn active" data-mode="race" type="button">
+              <strong>Race Mode</strong>
+              <span>First to 3 deliveries</span>
+            </button>
+            <button id="mode-dm" class="mode-btn" data-mode="deathmatch" type="button">
+              <strong>Hold Chaos</strong>
+              <span>90s parcel hold battle</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="picker-group">
+          <div class="picker-label">Select Squad</div>
+          <div id="squad-grid" class="squad-grid"></div>
+        </div>
+
+        <button id="play-btn" class="play-btn" type="button">PLAY NOW</button>
+
+        <div class="controls-hint">
+          <span><kbd>WASD</kbd> Drive</span>
+          <span><kbd>Shift</kbd> Drift</span>
+          <span><kbd>Space</kbd> Punch / Throw</span>
+          <span><kbd>H</kbd> Horn</span>
+          <span><kbd>C</kbd> Cam</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- IN-GAME HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top">
+        <div class="hud-left">
+          <div id="parcel-status" class="status-card">
+            <span class="status-dot"></span>
+            <div>
+              <div class="status-title" id="parcel-label">GRAB THE PARCEL</div>
+              <div class="status-sub" id="drop-label">Center Chowk</div>
+            </div>
+          </div>
+          <div class="signal-pill" id="signal-pill" title="Central junction traffic light">
+            <span class="sig-light" id="sig-dot"></span>
+            <span id="sig-text">GREEN</span>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div id="timer-box" class="timer-box hidden">90s</div>
+        </div>
+
+        <div class="hud-right">
+          <div class="scoreboard" id="scoreboard"></div>
+          <div class="hud-actions">
+            <button id="btn-cam" class="icon-btn" type="button" title="Camera (C)">CAM</button>
+            <button id="btn-mute" class="icon-btn" type="button" title="Mute (M)">SFX</button>
+            <button id="btn-pause" class="icon-btn" type="button" title="Pause (Esc)">II</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FLOATING CALLOUT TOAST -->
+      <div id="toast" class="toast" aria-live="polite"></div>
+
+      <div class="hud-bottom">
+        <div class="minimap-wrap">
+          <canvas id="minimap-canvas" width="144" height="144"></canvas>
+        </div>
+
+        <div class="bottom-right">
+          <div class="powerup-slot" id="powerup-slot">
+            <span class="slot-label">ACTION</span>
+            <strong id="powerup-name">PUNCH (SPACE)</strong>
+            <div class="charge-track"><div id="charge-bar" class="charge-bar"></div></div>
+          </div>
+
+          <div class="speedo">
+            <div class="speed-num" id="speed-num">0</div>
+            <div class="speed-unit">KM/H</div>
+            <div class="drift-track"><div id="drift-bar" class="drift-bar"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MOBILE TOUCH CONTROLS -->
+      <div class="touch-controls" id="touch-controls">
+        <div class="touch-steer">
+          <button id="t-left" class="touch-btn" type="button" aria-label="Steer Left">◀</button>
+          <button id="t-right" class="touch-btn" type="button" aria-label="Steer Right">▶</button>
+        </div>
+        <div class="touch-action">
+          <button id="t-drift" class="touch-btn sm" type="button">DRIFT</button>
+          <button id="t-punch" class="touch-btn punch" type="button">HIT</button>
+          <button id="t-brake" class="touch-btn sm" type="button">BRK</button>
+          <button id="t-gas" class="touch-btn gas" type="button">GO</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE OVERLAY -->
+    <section id="pause-screen" class="overlay hidden">
+      <div class="menu-card compact">
+        <h2>PAUSED</h2>
+        <p class="subtitle">Chai break le rahe ho kya?</p>
+        <div class="btn-stack">
+          <button id="resume-btn" class="play-btn" type="button">RESUME</button>
+          <button id="restart-btn" class="secondary-btn" type="button">RESTART</button>
+          <button id="menu-btn" class="secondary-btn" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MATCH END OVERLAY -->
+    <section id="end-screen" class="overlay hidden">
+      <div class="menu-card compact">
+        <h2 id="end-title">YOU WIN!</h2>
+        <p id="end-subtitle" class="subtitle">Kalesh Champion</p>
+        <div id="end-results" class="results-list"></div>
+        <div class="btn-stack">
+          <button id="rematch-btn" class="play-btn" type="button">REMATCH</button>
+          <button id="end-menu-btn" class="secondary-btn" type="button">CHANGE SQUAD</button>
+        </div>
+      </div>
+    </section>
+
+  </body>
+</html>
